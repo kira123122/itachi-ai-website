@@ -9,6 +9,7 @@ import { DocumentationPage } from './pages/DocumentationPage';
 import { PricingPage } from './pages/PricingPage';
 import { SecurityPrivacyPage } from './pages/SecurityPrivacyPage';
 import { SupportPage } from './pages/SupportPage';
+import { CheckoutPage } from './pages/CheckoutPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 export default function App() {
@@ -24,6 +25,7 @@ export default function App() {
         <Route path="/pricing" element={<PricingPage />} />
         <Route path="/security" element={<SecurityPrivacyPage />} />
         <Route path="/support" element={<SupportPage />} />
+        <Route path="/checkout" element={<CheckoutPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Layout>

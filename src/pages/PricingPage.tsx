@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, KeyRound, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, KeyRound, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PageMeta } from '../components/PageMeta';
 import { Reveal } from '../components/Reveal';
@@ -26,11 +26,15 @@ export function PricingPage() {
       <section className="section">
         <div className="container">
           {!PRICING_CONFIG.isPricingConfigured && (
-            <div className="notice-banner amber" style={{ marginBottom: 32 }}>
-              <AlertTriangle size={20} color="var(--amber)" style={{ flexShrink: 0, marginTop: 2 }} />
-              <div style={{ fontSize: '0.92rem', color: 'var(--text-secondary)' }}>
-                <strong style={{ color: 'var(--text-primary)' }}>Owner Configuration Pending:</strong>{' '}
-                {PRICING_CONFIG.configurationNotice} Update <code className="mono">src/config/pricing.ts</code> before public commercial launch.
+            <div className="notice-banner emerald" style={{ marginBottom: 32 }}>
+              <CheckCircle2 size={20} color="var(--emerald)" style={{ flexShrink: 0, marginTop: 2 }} />
+              <div style={{ fontSize: '0.92rem', color: 'var(--text-secondary)', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, width: '100%', alignItems: 'center' }}>
+                <div>
+                  <strong style={{ color: 'var(--text-primary)' }}>ITACHI AI — 30-Day License: ₹500 INR</strong> (Serverless UPI Checkout ready; active once <code className="mono">CHECKOUT_ENABLED</code> is enabled after final verification).
+                </div>
+                <Link to="/checkout" className="btn btn-primary btn-sm">
+                  Go to Checkout
+                </Link>
               </div>
             </div>
           )}
