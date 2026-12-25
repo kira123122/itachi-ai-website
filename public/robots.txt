@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# Update domain after connecting your Cloudflare Pages custom domain
+Sitemap: /sitemap.xml
