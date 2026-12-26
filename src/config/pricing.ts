@@ -1,100 +1,162 @@
 export interface PricingTier {
-  id: string;
+  id: 'starter' | 'pro' | 'ultimate';
+  productId: string;
   name: string;
   badge: string;
   audience: string;
-  pricePlaceholder: string;
-  billingCyclePlaceholder: string;
+  priceInr: string;
+  amountPaise: number;
+  billingCycle: string;
   isHighlighted?: boolean;
   summary: string;
   licenseMechanics: string[];
   includedCapabilities: string[];
+  limitsSummary: string[];
   ctaLabel: string;
 }
 
-/**
- * CENTRALIZED PRICING CONFIGURATION
- * ---------------------------------
- * DO NOT invent prices, discounts, or payment processor URLs here.
- * Keep `isPricingConfigured: false` until the owner sets verified commercial plan pricing
- * and connects the public customer checkout/licensing portal.
- */
+export interface ComparisonRow {
+  category: string;
+  label: string;
+  starter: string;
+  pro: string;
+  ultimate: string;
+  trial: string;
+}
+
 export const PRICING_CONFIG = {
-  isPricingConfigured: false,
-  configurationNotice:
-    'Commercial plan pricing and checkout links are intentionally set to owner-configurable placeholders. No prices, discounts, or payment endpoints are fabricated in the frontend.',
+  isPricingConfigured: true,
   licensingArchitectureSummary: [
     '1-Key-1-Device binding backed by hardware ECDSA P-256 device identity',
-    '48-hour offline grace period with signed Ed25519 leases and monotonic clock protection',
-    'Bring-Your-Own-AI-Key (Gemini, OpenAI, Anthropic, OpenRouter, Groq) or run local NVIDIA GPU models — zero AI token markup from ITACHI AI',
-    'New-Key-Only renewal preserves your local memory, Recall index, and DPAPI-encrypted credentials',
+    '30-day paid term (or 7-day trial) starts on first successful activation — never while unactivated',
+    '48-hour offline grace period with Ed25519-signed leases and clock rollback protection',
+    'Bring-Your-Own-AI-Key (Gemini, OpenAI, Anthropic, OpenRouter, Groq) or local NVIDIA GPU models — separate from ITACHI subscription pricing',
+    'New-Key-Only renewal preserves your local memory, Recall index, routines, and DPAPI-encrypted credentials',
+    'No hidden fees, no automatic paid conversion on free trial, and no data deletion on downgrade',
   ],
+  trial: {
+    id: 'trial' as const,
+    name: '7-Day Free Trial',
+    badge: 'Pro Access · ₹0',
+    durationDays: 7,
+    summary: 'Full Pro feature access with reduced limits for 7 days. No payment method required and no automatic paid conversion.',
+    limits: [
+      '1 activated device (one trial per eligible device)',
+      '5 saved routines · 5 saved workspaces',
+      '10 saved voice macros · 5 active projects',
+      'Limited Research (5/day) · Safe Guardian mode',
+    ],
+  },
   tiers: [
     {
-      id: 'personal',
-      name: 'Personal Desktop',
-      badge: '1 PC License',
-      audience: 'For individual Windows users, creators, and developers',
-      pricePlaceholder: '[CONFIGURABLE: Price TBD]',
-      billingCyclePlaceholder: '[CONFIGURABLE: Billing term — e.g. Monthly / Annual / Lifetime]',
+      id: 'starter',
+      productId: 'ITACHI-AI-STARTER-30D',
+      name: 'STARTER',
+      badge: 'Everyday Assistant',
+      audience: 'Everyday Windows AI assistant for voice, vision, files, and daily control',
+      priceInr: '₹499',
+      amountPaise: 49900,
+      billingCycle: '30 days from first activation',
+      summary:
+        'Core voice AI (EN/HI/Hinglish), Floating 3D Eye & Cockpit HUD, screen capture & OCR, Gemini Vision, mouse/keyboard control, media, file organizer, and basic local memory.',
+      licenseMechanics: [
+        '1 activated Windows PC · 48h offline grace',
+        'Ed25519-signed lease & automatic security updates',
+        'Emergency Stop & Guardian safety always active',
+      ],
+      includedCapabilities: [
+        'Natural voice, wake-word, barge-in & Cockpit HUD',
+        'Screen capture, OCR, Gemini Vision & Click-Anywhere',
+        'Mouse/keyboard, window snapping, YouTube & Spotify',
+        'File manager, Downloads organizer & PDF/doc reading',
+        'Basic Recall, Basic Research & Safe-only System Guardian',
+      ],
+      limitsSummary: [
+        '5 saved routines · 5 saved workspaces',
+        '10 voice macros · 5 active projects',
+        '30 days searchable local history',
+      ],
+      ctaLabel: 'Choose Starter — ₹499',
+    },
+    {
+      id: 'pro',
+      productId: 'ITACHI-AI-PRO-30D',
+      name: 'PRO',
+      badge: 'Best Value',
+      audience: 'Personal intelligence, Google integrations, and self-learning workflows',
+      priceInr: '₹699',
+      amountPaise: 69900,
+      billingCycle: '30 days from first activation',
       isHighlighted: true,
       summary:
-        'Full ITACHI AI v0.9.4 desktop assistant including all 69 core capabilities and the 5-module Personal Intelligence Suite.',
+        'Everything in Starter plus Full ITACHI Recall, ITACHI Sentinel, Research Mode, Personal Life Manager, Google & Creator connectors, and Personal Brain skill learning.',
       licenseMechanics: [
-        '1 active Windows 10/11 PC binding per license key',
-        'Ed25519-signed offline lease (48h offline grace)',
-        'Ed25519-signed automated software updates',
+        '1 activated Windows PC · 48h offline grace',
+        'Safe autonomy for System Guardian',
+        'Full backward compatibility with existing ₹500 keys',
       ],
       includedCapabilities: [
-        'Natural Voice AI (EN / HI / Hinglish) + Floating 3D Eye',
-        '4-Tier Vision & Windows Computer Control',
-        'ITACHI Recall, Sentinel, Research Mode, System Guardian & My Day',
-        'Google, GitHub, Phone PWA & MCP Connectors',
+        'Everything in Starter, plus:',
+        'Full ITACHI Recall, ITACHI Sentinel & Research Mode',
+        'Personal Life Manager (My Day, Deals & Briefings)',
+        'Gmail, Calendar, Drive, Sheets, YouTube & GitHub',
+        'Personal Brain, Skill Discovery, Macros & Chat Import',
       ],
-      ctaLabel: 'Configure Plan in pricing.ts',
+      limitsSummary: [
+        '25 saved routines · 20 saved workspaces',
+        '50 voice macros · 25 active projects',
+        '180 days searchable local history · Extended Research',
+      ],
+      ctaLabel: 'Choose Pro — ₹699',
     },
     {
-      id: 'creator-pro',
-      name: 'Creator & Power Workflow',
-      badge: 'Extended Term / Multi-Key Option',
-      audience: 'For heavy automation, video pipelines, and multi-device setups',
-      pricePlaceholder: '[CONFIGURABLE: Price TBD]',
-      billingCyclePlaceholder: '[CONFIGURABLE: Billing term TBD]',
+      id: 'ultimate',
+      productId: 'ITACHI-AI-ULTIMATE-30D',
+      name: 'ULTIMATE',
+      badge: 'Full Autonomy',
+      audience: 'Power users & creators needing full multi-step autonomy, MCP, and Phone Companion',
+      priceInr: '₹1,399',
+      amountPaise: 139900,
+      billingCycle: '30 days from first activation',
       summary:
-        'Designed for creators managing sponsorship pipelines, deep research reports, scheduled routines, and multiple workstations.',
+        'Everything in Pro plus full autonomous multi-step workflows, advanced vision/browser/developer automation, Encrypted Phone Companion, Full MCP, and highest limits.',
       licenseMechanics: [
-        'Configurable seat / device allocation per license policy',
-        'Device reset & key replacement support via licensing portal',
-        'Data-preserving upgrades across %LOCALAPPDATA%\\Itachi\\',
+        '1 activated Windows PC · 48h offline grace',
+        'Advanced autonomy within Guardian safety protections',
+        'Priority feature access and updates',
       ],
       includedCapabilities: [
-        'Everything in Personal Desktop',
-        'Video production pipeline & sponsorship deal tracking',
-        'Personal Brain workflow recording & custom skill validation',
-        'Priority support channel (configurable)',
+        'Everything in Pro, plus:',
+        'Autonomous multi-step computer, browser & dev workflows',
+        'Advanced Sentinel monitoring & Advanced System Guardian',
+        'Encrypted Cloudflare Phone Companion & Full MCP server',
+        'Advanced workflow chaining & memory organization',
       ],
-      ctaLabel: 'Configure Plan in pricing.ts',
-    },
-    {
-      id: 'evaluation',
-      name: 'Time-Limited Evaluation / Staging Key',
-      badge: 'Controlled Activation',
-      audience: 'For verified evaluation windows and pre-release testing',
-      pricePlaceholder: '[CONFIGURABLE: Evaluation Policy TBD]',
-      billingCyclePlaceholder: 'Time-bound duration (1h / 1d / 1w / custom)',
-      summary:
-        'Supports fixed UTC calendar expiry intervals enforced server-side and verified via Ed25519 cryptographic leases.',
-      licenseMechanics: [
-        'Automatic UTC expiration enforcement',
-        'Zero exposure of owner licensing endpoints',
-        'Seamless transition to commercial key without data loss',
+      limitsSummary: [
+        '100 saved routines · 50 saved workspaces',
+        '100 voice macros · 100 active projects',
+        '365 days searchable local history · Highest Research',
       ],
-      includedCapabilities: [
-        'Full v0.9.4 feature parity during active window',
-        'First-launch License Wizard activation',
-        'Local DPAPI credential isolation',
-      ],
-      ctaLabel: 'Request Access (Configure Support)',
+      ctaLabel: 'Choose Ultimate — ₹1,399',
     },
   ] satisfies PricingTier[],
+  comparisonRows: [
+    { category: 'Pricing', label: 'Price (INR)', starter: '₹499', pro: '₹699', ultimate: '₹1,399', trial: '₹0 (Free)' },
+    { category: 'Pricing', label: 'Validity (from activation)', starter: '30 days', pro: '30 days', ultimate: '30 days', trial: '7 days' },
+    { category: 'Pricing', label: 'Activated Devices', starter: '1 PC', pro: '1 PC', ultimate: '1 PC', trial: '1 PC' },
+    { category: 'Core AI', label: 'Voice (EN/HI/Hinglish), HUD & Vision OCR', starter: 'Included', pro: 'Included', ultimate: 'Included', trial: 'Included' },
+    { category: 'Intelligence', label: 'ITACHI Recall (Local Search)', starter: 'Basic', pro: 'Full Local', ultimate: 'Full Local', trial: 'Full Local' },
+    { category: 'Intelligence', label: 'ITACHI Sentinel & Personal Life Manager', starter: '—', pro: 'Included', ultimate: 'Advanced', trial: 'Included' },
+    { category: 'Intelligence', label: 'Research Mode Allowance', starter: 'Basic (5/day)', pro: 'Extended (25/day)', ultimate: 'Highest (100/day)', trial: 'Limited (5/day)' },
+    { category: 'Intelligence', label: 'System Guardian Mode', starter: 'Safe-only', pro: 'Safe autonomy', ultimate: 'Advanced autonomy', trial: 'Safe-only' },
+    { category: 'Connectors', label: 'Gmail, Calendar, Drive, Sheets, YouTube, GitHub', starter: '—', pro: 'Included', ultimate: 'Included', trial: 'Included' },
+    { category: 'Learning', label: 'Personal Brain, Skill Discovery & Chat Import', starter: '—', pro: 'Included', ultimate: 'Full', trial: 'Included' },
+    { category: 'Autonomy', label: 'Multi-Step Autonomous Workflows & Chaining', starter: '—', pro: '—', ultimate: 'Included', trial: '—' },
+    { category: 'Connectors', label: 'Encrypted Phone Companion & Full MCP Server', starter: '—', pro: '—', ultimate: 'Included', trial: '—' },
+    { category: 'Limits', label: 'Saved Routines', starter: '5', pro: '25', ultimate: '100', trial: '5' },
+    { category: 'Limits', label: 'Saved Workspaces', starter: '5', pro: '20', ultimate: '50', trial: '5' },
+    { category: 'Limits', label: 'Saved Voice Macros', starter: '10', pro: '50', ultimate: '100', trial: '10' },
+    { category: 'Limits', label: 'Active Projects', starter: '5', pro: '25', ultimate: '100', trial: '5' },
+    { category: 'Limits', label: 'Searchable Local History', starter: '30 days', pro: '180 days', ultimate: '365 days', trial: '30 days' },
+  ] satisfies ComparisonRow[],
 } as const;

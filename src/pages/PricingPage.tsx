@@ -4,8 +4,10 @@ import { PageMeta } from '../components/PageMeta';
 import { Reveal } from '../components/Reveal';
 import { SectionHeader } from '../components/SectionHeader';
 import { PRICING_CONFIG } from '../config/pricing';
+import { useAuth } from '../context/AuthContext';
 
 export function PricingPage() {
+  const { customer } = useAuth();
   return (
     <>
       <PageMeta
@@ -16,28 +18,48 @@ export function PricingPage() {
       <section className="page-hero">
         <div className="container">
           <span className="eyebrow">Commercial Licensing</span>
-          <h1>Pricing &amp; License Plans</h1>
+          <h1>Simple, Transparent Plans</h1>
           <p>
-            Prepared for integration with ITACHI AI’s commercial licensing architecture. Plan prices and checkout destinations are held as configurable placeholders until officially published.
+            Choose Starter (₹499), Pro (₹699), or Ultimate (₹1,399) for 30 days from first activation — or start with a 7-day Pro Free Trial with no payment method required.
           </p>
         </div>
       </section>
 
       <section className="section">
         <div className="container">
-          {!PRICING_CONFIG.isPricingConfigured && (
-            <div className="notice-banner emerald" style={{ marginBottom: 32 }}>
-              <CheckCircle2 size={20} color="var(--emerald)" style={{ flexShrink: 0, marginTop: 2 }} />
-              <div style={{ fontSize: '0.92rem', color: 'var(--text-secondary)', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, width: '100%', alignItems: 'center' }}>
-                <div>
-                  <strong style={{ color: 'var(--text-primary)' }}>ITACHI AI — 30-Day License: ₹500 INR</strong> (Serverless UPI Checkout ready; active once <code className="mono">CHECKOUT_ENABLED</code> is enabled after final verification).
-                </div>
-                <Link to="/checkout" className="btn btn-primary btn-sm">
-                  Go to Checkout
+          <div className="notice-banner" style={{ marginBottom: 18, justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, borderColor: 'var(--border-strong)' }}>
+            {customer ? (
+              <>
+                <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+                  Signed in as <strong className="mono" style={{ color: 'var(--text-primary)' }}>{customer.email}</strong>. Select any plan to continue to authenticated checkout.
+                </span>
+                <Link to="/portal" className="btn btn-secondary btn-sm">
+                  Open Customer Dashboard
                 </Link>
+              </>
+            ) : (
+              <>
+                <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+                  Account sign-in is required before purchase so every license is securely bound to your account. Selected plans survive sign-in.
+                </span>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <Link to="/signin" className="btn btn-secondary btn-sm">Sign In</Link>
+                  <Link to="/signup" className="btn btn-primary btn-sm">Create Account</Link>
+                </div>
+              </>
+            )}
+          </div>
+          <div className="notice-banner emerald" style={{ marginBottom: 32 }}>
+            <CheckCircle2 size={20} color="var(--emerald)" style={{ flexShrink: 0, marginTop: 2 }} />
+            <div style={{ fontSize: '0.92rem', color: 'var(--text-secondary)', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, width: '100%', alignItems: 'center' }}>
+              <div>
+                <strong style={{ color: 'var(--text-primary)' }}>{PRICING_CONFIG.trial.name} ({PRICING_CONFIG.trial.badge})</strong> — {PRICING_CONFIG.trial.summary}
               </div>
+              <Link to="/portal#trial" className="btn btn-primary btn-sm">
+                Start 7-Day Free Trial
+              </Link>
             </div>
-          )}
+          </div>
 
           <div className="grid-3" style={{ marginBottom: 48 }}>
             {PRICING_CONFIG.tiers.map((tier, idx) => (
@@ -60,14 +82,14 @@ export function PricingPage() {
                       padding: '14px 16px',
                       borderRadius: 'var(--radius-md)',
                       background: 'rgba(255,255,255,0.025)',
-                      border: '1px dashed var(--border-strong)',
+                      border: '1px solid var(--border-strong)',
                     }}
                   >
-                    <div className="display-font" style={{ fontSize: '1.35rem', fontWeight: 700, color: '#fbbf24' }}>
-                      {tier.pricePlaceholder}
+                    <div className="display-font" style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                      {tier.priceInr} <span style={{ fontSize: '0.88rem', fontWeight: 500, color: 'var(--text-muted)' }}>/ 30 days</span>
                     </div>
                     <div className="mono" style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: 4 }}>
-                      {tier.billingCyclePlaceholder}
+                      {tier.billingCycle}
                     </div>
                   </div>
 
@@ -75,11 +97,11 @@ export function PricingPage() {
 
                   <div>
                     <div className="mono" style={{ fontSize: '0.74rem', color: 'var(--crimson-bright)', marginBottom: 8 }}>
-                      LICENSE MECHANICS
+                      RESOURCE LIMITS
                     </div>
-                    <ul style={{ margin: 0, paddingLeft: 18, color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
-                      {tier.licenseMechanics.map((m) => (
-                        <li key={m} style={{ marginBottom: 5 }}>
+                    <ul style={{ margin: 0, paddingLeft: 18, color: 'var(--text-secondary)', fontSize: '0.86rem' }}>
+                      {tier.limitsSummary.map((m) => (
+                        <li key={m} style={{ marginBottom: 4 }}>
                           {m}
                         </li>
                       ))}
@@ -111,7 +133,7 @@ export function PricingPage() {
 
                   <div style={{ marginTop: 'auto', paddingTop: 8 }}>
                     <Link
-                      to={tier.id === 'evaluation' ? '/support' : '/download'}
+                      to={customer ? `/checkout?plan=${tier.id}` : `/signin?next=${encodeURIComponent(`/checkout?plan=${tier.id}`)}`}
                       className={`btn ${tier.isHighlighted ? 'btn-primary' : 'btn-secondary'}`}
                       style={{ width: '100%' }}
                     >
@@ -122,6 +144,36 @@ export function PricingPage() {
                 </article>
               </Reveal>
             ))}
+          </div>
+
+          <div className="card" style={{ marginBottom: 36, overflowX: 'auto' }}>
+            <SectionHeader
+              eyebrow="Plan Comparison"
+              title="Feature &amp; Limit Comparison"
+              description="Compare Starter, Pro, Ultimate, and the 7-day Pro Free Trial side by side."
+            />
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem', minWidth: 640 }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid var(--border-strong)', textAlign: 'left' }}>
+                  <th style={{ padding: '10px 12px' }}>Capability / Limit</th>
+                  <th style={{ padding: '10px 12px' }}>Starter (₹499)</th>
+                  <th style={{ padding: '10px 12px', color: 'var(--crimson-bright)' }}>Pro (₹699)</th>
+                  <th style={{ padding: '10px 12px' }}>Ultimate (₹1,399)</th>
+                  <th style={{ padding: '10px 12px' }}>7-Day Trial (₹0)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {PRICING_CONFIG.comparisonRows.map((row) => (
+                  <tr key={row.label} style={{ borderBottom: '1px solid var(--border-subtle)' }}>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-primary)', fontWeight: 500 }}>{row.label}</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-secondary)' }}>{row.starter}</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-primary)', fontWeight: 600 }}>{row.pro}</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-secondary)' }}>{row.ultimate}</td>
+                    <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>{row.trial}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
 
           <div className="card">

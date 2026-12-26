@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
-import { NavLink, Link, useLocation } from 'react-router-dom';
-import { Download, Menu, X, ChevronRight } from 'lucide-react';
+import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
+import { Download, LayoutDashboard, LogIn, LogOut, Menu, User, X, ChevronRight } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
 import { RELEASE_METADATA } from '../config/release';
+import { useAuth } from '../context/AuthContext';
 
 export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { customer, logout } = useAuth();
 
   useEffect(() => {
     setMobileOpen(false);
@@ -18,6 +21,11 @@ export function Navbar() {
       document.body.style.overflow = '';
     };
   }, [mobileOpen]);
+
+  async function handleSignOut() {
+    await logout();
+    navigate('/signin');
+  }
 
   return (
     <>
@@ -44,10 +52,33 @@ export function Navbar() {
           </nav>
 
           <div className="nav-actions">
-            <Link to="/download" className="btn btn-primary btn-sm btn-desktop-only">
-              <Download size={15} />
-              Download {RELEASE_METADATA.tagName}
-            </Link>
+            {customer ? (
+              <>
+                <Link to="/portal" className="btn btn-primary btn-sm btn-desktop-only">
+                  <LayoutDashboard size={14} />
+                  Dashboard
+                </Link>
+                <Link to="/portal?tab=settings" className="btn btn-secondary btn-sm btn-desktop-only" title={customer.email}>
+                  <User size={14} />
+                  Account
+                </Link>
+                <button type="button" className="btn btn-secondary btn-sm btn-desktop-only" onClick={() => void handleSignOut()} aria-label="Sign Out">
+                  <LogOut size={14} />
+                  Sign Out
+                </button>
+              </>
+            ) : (
+              <>
+                <Link to="/signin" className="btn btn-secondary btn-sm btn-desktop-only">
+                  <LogIn size={14} />
+                  Sign In
+                </Link>
+                <Link to="/download" className="btn btn-primary btn-sm btn-desktop-only">
+                  <Download size={15} />
+                  Download {RELEASE_METADATA.tagName}
+                </Link>
+              </>
+            )}
             <button
               type="button"
               className="mobile-menu-btn"
@@ -74,11 +105,29 @@ export function Navbar() {
               <ChevronRight size={17} />
             </NavLink>
           ))}
-          <div style={{ marginTop: 14 }}>
-            <Link to="/download" className="btn btn-primary" style={{ width: '100%' }}>
-              <Download size={16} />
-              Download ITACHI AI {RELEASE_METADATA.tagName}
-            </Link>
+          <div style={{ marginTop: 14, display: 'grid', gap: 10 }}>
+            {customer ? (
+              <>
+                <Link to="/portal" className="btn btn-primary" style={{ width: '100%' }}>
+                  <LayoutDashboard size={16} /> Dashboard
+                </Link>
+                <Link to="/portal?tab=settings" className="btn btn-secondary" style={{ width: '100%' }}>
+                  <User size={16} /> Account
+                </Link>
+                <button type="button" className="btn btn-secondary" style={{ width: '100%' }} onClick={() => void handleSignOut()}>
+                  <LogOut size={16} /> Sign Out
+                </button>
+              </>
+            ) : (
+              <>
+                <Link to="/signin" className="btn btn-secondary" style={{ width: '100%' }}>
+                  <LogIn size={16} /> Sign In
+                </Link>
+                <Link to="/signup" className="btn btn-primary" style={{ width: '100%' }}>
+                  Create Account
+                </Link>
+              </>
+            )}
           </div>
         </div>
       )}

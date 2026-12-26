@@ -56,6 +56,9 @@ export function Footer() {
           <div>
             <h3 className="footer-heading">Trust &amp; Guides</h3>
             <ul className="footer-links">
+              <li><Link to="/portal">Customer Portal</Link></li>
+              <li><Link to="/signin">Sign In</Link></li>
+              <li><Link to="/signup">Create Account</Link></li>
               <li><Link to="/documentation">Documentation</Link></li>
               <li><Link to="/security">Security &amp; Privacy</Link></li>
               <li><Link to="/support">Support &amp; FAQ</Link></li>

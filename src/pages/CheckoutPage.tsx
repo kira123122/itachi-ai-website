@@ -1,34 +1,46 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import QRCode from 'qrcode';
 import {
   AlertTriangle,
+  ArrowLeft,
   CheckCircle2,
   Clock,
   Copy,
   Check,
   Download,
   KeyRound,
+  LayoutDashboard,
   RefreshCw,
   ShieldCheck,
   Tag,
 } from 'lucide-react';
 import { PageMeta } from '../components/PageMeta';
 import { RELEASE_METADATA } from '../config/release';
+import { PRICING_CONFIG } from '../config/pricing';
+import { LICENSING_API_URL, useAuth } from '../context/AuthContext';
 
-const LICENSING_API_URL = (
-  import.meta.env.VITE_LICENSING_API_URL || 'https://itachi-licensing-api.drexitachi.workers.dev'
-).replace(/\/+$/, '');
+interface CheckoutPlanOption {
+  plan_id: 'starter' | 'pro' | 'ultimate';
+  product_id: string;
+  name: string;
+  tagline: string;
+  duration_days: number;
+  base_amount_paise: number;
+  price_inr: number;
+}
 
 interface CheckoutConfig {
   checkout_enabled: boolean;
   product: {
     id: string;
+    plan_id?: string;
     name: string;
     duration_days: number;
     base_amount_paise: number;
     currency: string;
   };
+  plans?: CheckoutPlanOption[];
 }
 
 interface OrderState {
@@ -56,6 +68,13 @@ function formatInr(paise: number): string {
 }
 
 export function CheckoutPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { customer, loading: authLoading, refreshSession } = useAuth();
+  const initialPlan = (['starter', 'pro', 'ultimate'].includes((searchParams.get('plan') || '').toLowerCase())
+    ? (searchParams.get('plan') || '').toLowerCase()
+    : 'pro') as 'starter' | 'pro' | 'ultimate';
+  const [selectedPlan, setSelectedPlan] = useState<'starter' | 'pro' | 'ultimate'>(initialPlan);
   const [config, setConfig] = useState<CheckoutConfig | null>(null);
   const [loadingConfig, setLoadingConfig] = useState(true);
   const [configError, setConfigError] = useState('');
@@ -82,6 +101,21 @@ export function CheckoutPage() {
   const [statusBanner, setStatusBanner] = useState<{ kind: 'emerald' | 'amber' | 'crimson'; text: string } | null>(null);
   const [claimed, setClaimed] = useState<ClaimedLicense | null>(null);
   const [copiedKey, setCopiedKey] = useState(false);
+
+  useEffect(() => {
+    if (!authLoading && !customer) {
+      const returnTo = `/checkout?plan=${selectedPlan}`;
+      navigate(`/signin?next=${encodeURIComponent(returnTo)}`, { replace: true });
+    }
+  }, [authLoading, customer, navigate, selectedPlan]);
+
+  useEffect(() => {
+    if (customer) {
+      setEmail(customer.email);
+      setFullName((prev) => prev || customer.name || '');
+      if (customer.phone) setPhone((prev) => prev || customer.phone || '');
+    }
+  }, [customer]);
 
   useEffect(() => {
     let active = true;
@@ -130,7 +164,7 @@ export function CheckoutPage() {
       const res = await fetch(`${LICENSING_API_URL}/v1/checkout/quote`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ discount_code: discountCode.trim(), email: email.trim() }),
+        body: JSON.stringify({ plan_id: selectedPlan, discount_code: discountCode.trim(), email: email.trim() }),
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
@@ -152,12 +186,14 @@ export function CheckoutPage() {
   async function claimLicense(orderId: string, claimToken: string) {
     const res = await fetch(`${LICENSING_API_URL}/v1/checkout/orders/${encodeURIComponent(orderId)}/claim`, {
       method: 'POST',
+      credentials: 'include',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ claim_token: claimToken }),
     });
     const data = await res.json();
     if (res.ok && data.ok) {
       setClaimed(data);
+      void refreshSession();
       setStatusBanner({
         kind: 'emerald',
         text: 'Payment confirmed and Ed25519 license generated. Save your license key below.',
@@ -172,21 +208,28 @@ export function CheckoutPage() {
 
   async function handleCreateOrder(e: React.FormEvent) {
     e.preventDefault();
+    if (submitting) return;
     setStatusBanner(null);
     setSubmitting(true);
     try {
       const res = await fetch(`${LICENSING_API_URL}/v1/checkout/orders`, {
         method: 'POST',
+        credentials: 'include',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
+          plan_id: selectedPlan,
           full_name: fullName.trim(),
-          email: email.trim(),
+          email: (customer?.email || email).trim(),
           phone: phone.trim(),
           discount_code: discountCode.trim() || undefined,
           consent,
         }),
       });
       const data = await res.json();
+      if (res.status === 401) {
+        navigate(`/signin?next=${encodeURIComponent(`/checkout?plan=${selectedPlan}`)}`, { replace: true });
+        return;
+      }
       if (!res.ok || !data.ok) {
         setStatusBanner({ kind: 'crimson', text: data.message || 'Could not create order.' });
         return;
@@ -204,7 +247,7 @@ export function CheckoutPage() {
 
   async function handleVerifyUtr(e: React.FormEvent) {
     e.preventDefault();
-    if (!order) return;
+    if (!order || verifying) return;
     setStatusBanner(null);
     setVerifying(true);
     try {
@@ -212,6 +255,7 @@ export function CheckoutPage() {
         `${LICENSING_API_URL}/v1/checkout/orders/${encodeURIComponent(order.order_id)}/verify`,
         {
           method: 'POST',
+          credentials: 'include',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ utr: utr.trim() }),
         }
@@ -250,22 +294,36 @@ export function CheckoutPage() {
   return (
     <>
       <PageMeta
-        title="Checkout — ITACHI AI 30-Day License (₹500 INR)"
+        title="Authenticated Checkout — ITACHI AI"
         description="Serverless UPI checkout and automatic Ed25519 license delivery for ITACHI AI."
       />
 
       <section className="page-hero">
         <div className="container">
-          <span className="eyebrow">Serverless UPI Checkout</span>
-          <h1>ITACHI AI — 30-Day License</h1>
+          <span className="eyebrow">Authenticated UPI Checkout</span>
+          <h1>Complete Your ITACHI AI Purchase</h1>
           <p>
-            ₹500 INR · 30 days starting on first activation · 1-Key-1-Device binding · Verified serverlessly via Cloudflare Python Workers &amp; Gmail IMAP.
+            30 days starting on first activation · 1-Key-1-Device binding · Verified serverlessly via Cloudflare Python Workers &amp; FamPay Gmail IMAP.
           </p>
         </div>
       </section>
 
       <section className="section">
         <div className="container" style={{ maxWidth: 860 }}>
+          {(authLoading || !customer) ? (
+            <div className="card">Verifying customer session...</div>
+          ) : (
+          <>
+          {customer && (
+            <div className="notice-banner emerald" style={{ marginBottom: 20, justifyContent: 'space-between', flexWrap: 'wrap' }}>
+              <span>
+                Signed in as <strong className="mono">{customer.email}</strong> — license will be linked directly to your account.
+              </span>
+              <Link to="/pricing" className="link-btn" style={{ fontSize: '0.84rem' }}>
+                <ArrowLeft size={13} /> Change plan on Pricing
+              </Link>
+            </div>
+          )}
           {loadingConfig && (
             <div className="card">Loading checkout status...</div>
           )}
@@ -294,26 +352,68 @@ export function CheckoutPage() {
             </div>
           )}
 
-          {!loadingConfig && config && config.checkout_enabled && !order && (
+          {!loadingConfig && config && config.checkout_enabled && !order && (() => {
+            const activePlan = config.plans?.find((p) => p.plan_id === selectedPlan) || {
+              plan_id: selectedPlan,
+              product_id: config.product.id,
+              name: selectedPlan === 'starter' ? 'ITACHI AI Starter' : selectedPlan === 'ultimate' ? 'ITACHI AI Ultimate' : 'ITACHI AI Pro',
+              tagline: '',
+              duration_days: 30,
+              base_amount_paise: selectedPlan === 'starter' ? 49900 : selectedPlan === 'ultimate' ? 139900 : 69900,
+              price_inr: selectedPlan === 'starter' ? 499 : selectedPlan === 'ultimate' ? 1399 : 699,
+            };
+            return (
             <form className="card card-crimson" onSubmit={handleCreateOrder}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 18 }}>
+                {(['starter', 'pro', 'ultimate'] as const).map((pid) => {
+                  const p = config.plans?.find((x) => x.plan_id === pid);
+                  const price = p ? p.price_inr : pid === 'starter' ? 499 : pid === 'ultimate' ? 1399 : 699;
+                  return (
+                    <button
+                      key={pid}
+                      type="button"
+                      className={`btn btn-sm ${selectedPlan === pid ? 'btn-primary' : 'btn-secondary'}`}
+                      onClick={() => {
+                        setSelectedPlan(pid);
+                        setSearchParams({ plan: pid });
+                        setQuote(null);
+                        setQuoteMessage('');
+                      }}
+                    >
+                      {pid.toUpperCase()} · ₹{price}
+                    </button>
+                  );
+                })}
+              </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 20 }}>
                 <div>
                   <h2 className="display-font" style={{ margin: '0 0 4px', fontSize: '1.4rem' }}>
-                    {config.product.name}
+                    {activePlan.name}
                   </h2>
                   <span className="mono" style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                    Duration: {config.product.duration_days} days (starts on first PC activation)
+                    Duration: {activePlan.duration_days} days (starts on first PC activation)
                   </span>
                 </div>
                 <div style={{ textAlign: 'right' }}>
                   <div className="display-font" style={{ fontSize: '1.65rem', fontWeight: 800 }}>
-                    {formatInr(quote ? quote.final_amount_paise : config.product.base_amount_paise)}
+                    {formatInr(quote ? quote.final_amount_paise : activePlan.base_amount_paise)}
                   </div>
                   {quote && quote.discount_paise > 0 && (
                     <div className="mono" style={{ fontSize: '0.76rem', color: '#4ade80' }}>
                       Base {formatInr(quote.base_amount_paise)} − {formatInr(quote.discount_paise)}
                     </div>
                   )}
+                </div>
+              </div>
+
+              <div style={{ marginBottom: 18, padding: 12, borderRadius: 'var(--radius-sm)', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-subtle)' }}>
+                <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--crimson-bright)', marginBottom: 6 }}>
+                  INCLUDED IN {activePlan.name.toUpperCase()}
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+                  {(PRICING_CONFIG.tiers.find((t) => t.id === selectedPlan)?.limitsSummary || []).map((lim) => (
+                    <span key={lim}>• {lim}</span>
+                  ))}
                 </div>
               </div>
 
@@ -335,14 +435,13 @@ export function CheckoutPage() {
                   />
                 </label>
                 <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <span style={{ fontSize: '0.86rem', fontWeight: 600 }}>Email Address *</span>
+                  <span style={{ fontSize: '0.86rem', fontWeight: 600 }}>Authenticated Account Email</span>
                   <input
                     required
+                    readOnly
                     type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.com"
-                    style={inputStyle}
+                    value={customer?.email || email}
+                    style={{ ...inputStyle, opacity: 0.85, cursor: 'not-allowed' }}
                   />
                 </label>
               </div>
@@ -398,7 +497,8 @@ export function CheckoutPage() {
                 {submitting ? 'Creating Order...' : 'Proceed to UPI Payment'}
               </button>
             </form>
-          )}
+            );
+          })()}
 
           {order && !claimed && (
             <div className="card card-crimson">
@@ -506,7 +606,11 @@ export function CheckoutPage() {
               </div>
 
               <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                <Link to="/download" className="btn btn-primary">
+                <Link to="/portal" className="btn btn-primary">
+                  <LayoutDashboard size={16} />
+                  Open Customer Dashboard
+                </Link>
+                <Link to="/download" className="btn btn-secondary">
                   <Download size={16} />
                   Download ITACHI AI {RELEASE_METADATA.tagName}
                 </Link>
@@ -515,6 +619,8 @@ export function CheckoutPage() {
                 </Link>
               </div>
             </div>
+          )}
+          </>
           )}
         </div>
       </section>

@@ -18,7 +18,7 @@ export const SITE_CONFIG = {
   tagline: 'YOUR PC. YOUR COMMANDS. YOUR AI.',
   shortDescription:
     'A personal AI assistant that can understand your commands, interact with Windows, automate workflows, manage information and help organize everyday activities.',
-  websiteDomainPlaceholder: 'https://your-domain.pages.dev',
+  websiteDomainPlaceholder: 'https://itachiai.linkpc.net',
   copyrightNotice: '© 2026 Drex · ITACHI AI. All rights reserved.',
   brandAttribution:
     'Created by Drex. Connects with Google Gemini and supported AI providers via your own API keys or local NVIDIA GPU models.',
@@ -30,6 +30,7 @@ export const SITE_CONFIG = {
     { label: 'Changelog', path: '/changelog', inHeader: true },
     { label: 'Docs', path: '/documentation', inHeader: true },
     { label: 'Pricing', path: '/pricing', inHeader: true },
+    { label: 'Portal', path: '/portal', inHeader: true },
     { label: 'Security', path: '/security', inHeader: true },
     { label: 'Support', path: '/support', inHeader: true },
   ] satisfies NavItem[],
@@ -42,9 +43,9 @@ export const SITE_CONFIG = {
     {
       id: 'support-email',
       label: 'Customer Support Email',
-      valuePlaceholder: '[CONFIGURABLE: support@your-verified-domain]',
-      configuredUrl: null,
-      note: 'Configure your verified customer support email in src/config/site.ts before launch.',
+      valuePlaceholder: 'zalag0644@gmail.com',
+      configuredUrl: 'mailto:zalag0644@gmail.com',
+      note: 'Official customer support email for licensing, billing, and technical assistance.',
     },
     {
       id: 'github-releases',
@@ -56,9 +57,9 @@ export const SITE_CONFIG = {
     {
       id: 'community-portal',
       label: 'Community / Issue Tracker',
-      valuePlaceholder: '[CONFIGURABLE: Official Community or Feedback Portal URL]',
-      configuredUrl: null,
-      note: 'Add your verified public community or bug-tracker URL in src/config/site.ts.',
+      valuePlaceholder: 'github.com/kira123122/itachi-ai-releases/issues',
+      configuredUrl: 'https://github.com/kira123122/itachi-ai-releases/issues',
+      note: 'Official bug tracker and community feedback issues.',
     },
   ] satisfies SupportChannelConfig[],
 } as const;
